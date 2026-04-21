@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Scan {
+  id          String         @id @default(cuid())
+  patientId   String         @default("demo-patient")
+  clinicId    String         @default("demo-clinic")
+  status      String         @default("pending") // pending | completed | failed
+  images      String         @default("[]") // JSON string array of base64 images
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  notifications Notification[]
+
+  @@index([patientId])
+  @@index([clinicId])
+  @@index([status])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   @default("scan_completed")
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  scanId    String?
+  scan      Scan?    @relation(fields: [scanId], references: [id])
+  createdAt DateTime @default(now())
+  readAt    DateTime?
+
+  @@index([userId, read])
+  @@index([createdAt])
+}
+
+model Thread {
+  id        String    @id @default(cuid())
+  patientId String
+  clinicId  String    @default("demo-clinic")
+  scanId    String?   @unique
+  messages  Message[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([patientId])
+  @@index([clinicId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  threadId  String
+  thread    Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  content   String
+  sender    String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([threadId, createdAt])
+}
